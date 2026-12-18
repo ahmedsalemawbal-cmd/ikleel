@@ -79,7 +79,10 @@ salla-button, salla-cart-summary, salla-user-menu, salla-social-share, salla-rat
 /* header cart + user */
 salla-cart-summary { position: relative; }
 .s-cart-summary-wrapper { position: relative; display: inline-grid; place-items: center; width: 42px; height: 42px; color: var(--ik-ink); }
-.s-cart-summary-count { position: absolute; top: 2px; inset-inline-end: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ik-red); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 18px; text-align: center; }
+/* the theme (Raed) places the count at the icon's top corner; it must not be pulled across from the other side */
+.s-cart-summary-count { position: absolute; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ik-red); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+[dir="rtl"] .s-cart-summary-count { left: auto; }
+[dir="ltr"] .s-cart-summary-count { right: auto; }
 .s-cart-summary-count[hidden] { display: none; }
 .ik-pv-bump { animation: ik-pv-bump .5s ease; }
 @keyframes ik-pv-bump { 30% { transform: scale(1.25); } 60% { transform: scale(.95); } }
