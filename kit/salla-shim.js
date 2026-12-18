@@ -300,15 +300,22 @@
   domReady.then(function () { setTimeout(function () { emit('cart::updated', summary()); }, 120); });
 
   /* --------------------------------------------------------- components */
+  // Elements written in the page are connected before their children are parsed: wait for the page.
+  var whenParsed = function (fn) {
+    if (document.readyState === 'loading') domReady.then(fn); else fn();
+  };
   var define = function (name, proto) {
     if (customElements.get(name)) return;
     class PreviewElement extends HTMLElement {}
     Object.keys(proto || {}).forEach(function (k) { PreviewElement.prototype[k] = proto[k]; });
+    // like Salla's components, mark the element "hydrated" once drawn (the theme hides loading placeholders then)
+    var drawn = PreviewElement.prototype.connectedCallback;
+    PreviewElement.prototype.connectedCallback = function () {
+      var self = this;
+      if (drawn) drawn.call(this);
+      whenParsed(function () { self.classList.add('hydrated'); });
+    };
     customElements.define(name, PreviewElement);
-  };
-  // Elements written in the page are connected before their children are parsed: wait for the page.
-  var whenParsed = function (fn) {
-    if (document.readyState === 'loading') domReady.then(fn); else fn();
   };
   var once = function (fn) {
     return function () {
@@ -522,8 +529,9 @@
   define('salla-cart-summary', {
     connectedCallback: once(function () {
       var icon = this.querySelector('[slot="icon"]');
-      this.innerHTML = '<a href="cart.html" class="s-cart-summary-wrapper" aria-label="السلة"><span class="s-cart-summary-icon"></span>' +
-        '<span class="s-cart-summary-count" hidden>0</span></a><span class="s-cart-summary-total"></span>';
+      // same structure as Salla's cart summary: icon, count, then the amount
+      this.innerHTML = '<a href="cart.html" class="s-cart-summary-wrapper" aria-label="السلة"><div id="s-cart-icon" class="s-cart-summary-icon"></div>' +
+        '<span class="s-cart-summary-count" hidden>0</span><p class="s-cart-summary-content"><b class="s-cart-summary-total"></b></p></a>';
       if (icon) this.querySelector('.s-cart-summary-icon').appendChild(icon);
       var self = this;
       var paint = function (s) {
