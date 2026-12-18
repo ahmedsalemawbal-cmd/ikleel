@@ -61,9 +61,14 @@ salla-button, salla-cart-summary, salla-user-menu, salla-social-share, salla-rat
 .ik-footer .ik-pv-pay { justify-content: flex-start; }
 
 /* search */
-.s-search-container { display: flex; height: 46px; border-radius: 14px; overflow: hidden; }
-.s-search-input { flex: 1; min-width: 0; padding: 0 14px; font: inherit; outline: none; }
-.s-search-action button { width: 52px; height: 100%; display: grid; place-items: center; border: 0; cursor: pointer; }
+/* Salla's own search layout (the theme styles the look) */
+.s-search-container { position: relative; }
+.s-search-input-wrapper { position: relative; display: flex; flex-grow: 1; align-items: center; }
+.s-search-input { width: 100%; height: 40px; font: inherit; outline: none; }
+.s-search-action { position: absolute; height: 100%; }
+[dir="rtl"] .s-search-action { left: 0; }
+[dir="ltr"] .s-search-action { right: 0; }
+.s-search-action button { height: 100%; display: grid; place-items: center; border: 0; cursor: pointer; }
 .ik-pv-search { position: fixed; inset: 0; z-index: 60; background: rgba(22,32,27,.45); display: none; padding: 14px; }
 .ik-pv-search.is-on { display: block; }
 .ik-pv-search__box { display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 16px; padding: 6px; max-width: 640px; margin: 0 auto; }
@@ -91,14 +96,19 @@ salla-cart-summary { position: relative; }
 salla-contacts h3 { font-weight: 800; margin-bottom: 12px; }
 
 /* product lists */
-.ik-pv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (min-width: 768px) { .ik-pv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
-@media (min-width: 1024px) { .ik-pv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.ik-pv-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+/* product sliders: slide widths come from the theme (.s-products-slider-card); the row cancels the slide padding at its edges */
+.ik-pv-row { display: flex; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; scroll-snap-type: x mandatory; margin-inline: -5px; }
 .ik-pv-row::-webkit-scrollbar { display: none; }
-.ik-pv-row > * { flex: 0 0 46%; max-width: 230px; scroll-snap-align: start; }
+.ik-pv-row > .s-products-slider-card { flex: 0 0 auto; scroll-snap-align: start; display: flex; }
+.ik-pv-row > .s-products-slider-card > custom-salla-product-card { width: 100%; }
+@media (min-width: 768px) { .ik-pv-row { margin-inline: -8px; } }
+@media (min-width: 1280px) { .ik-pv-row { margin-inline: -7px; } }
+.ik-pv-head-end { display: flex; align-items: center; gap: 12px; }
+.ik-pv-arrows { display: none; }
+@media (min-width: 1024px) { .ik-pv-arrows { display: inline-flex; gap: 6px; } }
+.ik-pv-arrow { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ik-line); background: #fff; display: grid; place-items: center; color: var(--ik-ink); cursor: pointer; transition: border-color .2s, color .2s; }
+.ik-pv-arrow:hover { border-color: var(--color-primary); color: var(--color-primary); }
 .ik-pv-empty { padding: 40px 0; text-align: center; color: var(--ik-muted); }
-.ik-preview-more { display: flex; align-items: center; justify-content: center; height: 46px; margin-top: 14px; border-radius: 12px; border: 1.5px solid var(--color-primary); color: var(--color-primary); font-weight: 800; }
 
 /* reviews */
 .ik-pv-reviews { margin-top: 18px; }

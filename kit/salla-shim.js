@@ -358,9 +358,12 @@
       var isSubmit = this.getAttribute('type') === 'submit';
       var status = this.getAttribute('product-status') || 'sale';
       var out = status !== 'sale';
+      // same classes as Salla's button: fill="outline" gives s-button-outline s-button-primary-outline
+      var look = out ? 's-button-outline s-button-light-outline s-button-light'
+        : (this.getAttribute('fill') === 'outline' ? 's-button-outline s-button-primary-outline' : 's-button-solid s-button-primary');
       this.innerHTML = '<div class="s-button-wrap s-add-product-button-main">' +
         '<button type="' + (isSubmit && !out ? 'submit' : 'button') + '" class="s-button-element s-button-btn ' +
-        (out ? 's-button-outline s-button-light' : 's-button-solid s-button-primary') + ' s-button-wide"' +
+        look + ' s-button-wide"' +
         (out ? ' disabled' : '') + '><span class="s-button-text">' +
         (out ? esc(salla.lang.get('pages.products.out_of_stock')) : label) + '</span></button></div>';
       if (!isSubmit && !out) {
@@ -508,8 +511,11 @@
   define('salla-search', {
     connectedCallback: once(function () {
       if (!this.hasAttribute('inline')) { this.style.display = 'none'; return; }
-      this.innerHTML = '<form class="s-search-container" action="category.html"><input class="s-search-input" name="q" type="search" placeholder="ابحث عن عشبة، زيت، عسل…" aria-label="بحث">' +
-        '<div class="s-search-action"><button type="submit" class="s-button-element" aria-label="بحث">' + ICON.search + '</button></div></form>';
+      // same structure as Salla's inline search: icon, field and the action button inside one wrapper
+      this.innerHTML = '<form class="s-search-container s-search-inline" action="category.html"><div class="s-search-input-wrapper">' +
+        '<span class="s-search-icon-wrap"><span class="s-search-icon">' + ICON.search + '</span></span>' +
+        '<input class="s-search-input" name="q" type="search" placeholder="ابحث عن عشبة، زيت، عسل…" aria-label="بحث">' +
+        '<div class="s-search-action"><button type="submit" class="s-button-element s-button-btn s-button-solid s-button-primary" aria-label="بحث">' + ICON.search + '</button></div></div></form>';
     })
   });
 
@@ -593,24 +599,47 @@
     return '<custom-salla-product-card product="' + esc(JSON.stringify(json)) + '"></custom-salla-product-card>';
   };
 
+  // Same wrapper classes as Salla's salla-products-list, so the theme's grid rules apply here too.
   define('salla-products-list', {
     connectedCallback: once(function () {
       var limit = Number(this.getAttribute('limit')) || 0;
       var q = new URLSearchParams(location.search).get('q');
       var list = PRODUCTS.filter(function (p) { return !q || (p.name + ' ' + p.cat).indexOf(q) !== -1; });
       if (limit) list = list.slice(0, limit);
+      var kind = this.hasAttribute('filters-results') ? 's-products-list-filters-results' : 's-products-list-vertical-cards';
       this.innerHTML = list.length
-        ? '<div class="ik-pv-grid">' + list.map(productCard).join('') + '</div>'
+        ? '<div class="s-products-list-wrapper ' + kind + '">' + list.map(productCard).join('') + '</div>'
         : '<p class="ik-pv-empty">ما لقينا منتجات بهذا الاسم.</p>';
     })
   });
 
+  // Slides carry Salla's s-products-slider-card class; arrows scroll a screenful on laptops.
   define('salla-products-slider', {
     connectedCallback: once(function () {
       var current = Number(this.getAttribute('source-value'));
-      var list = PRODUCTS.filter(function (p) { return p.id !== current; }).slice(0, 5);
-      this.innerHTML = '<div class="ik-section-head"><h2 class="ik-section-head__title">' + esc(this.getAttribute('block-title') || '') +
-        '</h2><a class="ik-link" href="category.html">عرض الكل</a></div><div class="ik-pv-row">' + list.map(productCard).join('') + '</div>';
+      var source = this.getAttribute('source') || '';
+      var list = PRODUCTS.filter(function (p) { return p.id !== current; });
+      if (source === 'offers') list = list.filter(function (p) { return p.regular > p.price; });
+      if (source === 'best') list = list.slice().sort(function (a, b) { return b.reviews - a.reviews; });
+      list = list.slice(0, 10);
+      var arrow = function (dir, label, path) {
+        return '<button type="button" class="ik-pv-arrow" data-dir="' + dir + '" aria-label="' + label + '">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg></button>';
+      };
+      this.innerHTML = '<div class="ik-section-head"><h2 class="ik-section-head__title">' + esc(this.getAttribute('block-title') || '') + '</h2>' +
+        '<div class="ik-pv-head-end"><a class="ik-link" href="' + esc(this.getAttribute('display-all-url') || 'category.html') + '">عرض الكل</a>' +
+        '<span class="ik-pv-arrows">' + arrow('prev', 'السابق', 'M9 6l6 6-6 6') + arrow('next', 'التالي', 'M15 6l-6 6 6 6') + '</span></div></div>' +
+        '<div class="ik-pv-row s-products-slider-wrapper">' + list.map(function (p) {
+          return '<div class="s-products-slider-card swiper-slide">' + productCard(p) + '</div>';
+        }).join('') + '</div>';
+      var row = this.querySelector('.ik-pv-row');
+      this.querySelectorAll('.ik-pv-arrow').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var rtl = getComputedStyle(row).direction === 'rtl';
+          var step = row.clientWidth * (btn.dataset.dir === 'next' ? 1 : -1);
+          row.scrollBy({left: rtl ? -step : step, behavior: 'smooth'});
+        });
+      });
     })
   });
 
