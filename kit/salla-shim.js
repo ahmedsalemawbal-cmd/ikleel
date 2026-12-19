@@ -31,6 +31,13 @@
     for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].id === id) return PRODUCTS[i];
     return null;
   };
+  var apiProduct = function (p) {
+    return {
+      id: p.id, name: p.name, url: p.url, type: 'product', status: 'sale', is_available: true, is_out_of_stock: false,
+      price: p.price, regular_price: p.regular, sale_price: p.regular > p.price ? p.price : 0, is_on_sale: p.regular > p.price,
+      image: {url: p.image, alt: p.name}
+    };
+  };
   var pctFor = function (q) {
     var pct = 0;
     TIERS.forEach(function (t) { if (q >= t.quantity) pct = t.percentage; });
@@ -129,7 +136,10 @@
     'pages.products.pre_order_now': 'اطلب مسبقاً', 'pages.products.donation_exceed': '',
     'blocks.header.main_menu': 'القائمة', 'blocks.home.display_all': 'عرض الكل', 'common.titles.more': 'المزيد',
     'pages.cart.added_to_cart': 'تمت الإضافة إلى السلة', 'pages.cart.view_cart': 'عرض السلة',
-    'pages.cart.complete_order': 'إتمام الطلب', 'pages.checkout.show_more': 'عرض المزيد'
+    'pages.cart.complete_order': 'إتمام الطلب', 'pages.checkout.show_more': 'عرض المزيد',
+    'pages.products.bought_together_title': 'كمّل طلبك',
+    'pages.products.bought_together_subtitle': 'اكتشف ما يشتريه العملاء مع هذا المنتج.',
+    'pages.products.buy_together_for': 'اشتريها معًا بـ', 'common.messages.error': 'صار خطأ، حاول مرة ثانية'
   }, P.lang || {});
 
   var salla = {
@@ -223,6 +233,28 @@
       }
     },
     product: {
+      fetch: function (params) {
+        params = params || {};
+        var value = params.source_value, list;
+        if (params.source === 'selected') {
+          list = [].concat(value || []).map(Number).map(byId).filter(Boolean);
+        } else if (params.source === 'related') {
+          var current = byId(value);
+          list = PRODUCTS.filter(function (p) { return p.id !== Number(value) && !p.bundle; });
+          if (current) {
+            list = list.filter(function (p) { return p.cat !== current.cat; })
+              .concat(list.filter(function (p) { return p.cat === current.cat; }));
+          }
+        } else if (params.source === 'sales') {
+          list = PRODUCTS.slice().sort(function (a, b) { return b.reviews - a.reviews; });
+        } else {
+          list = PRODUCTS.slice();
+        }
+        if (params.limit) list = list.slice(0, params.limit);
+        return new Promise(function (resolve) {
+          setTimeout(function () { resolve({data: list.map(apiProduct)}); }, 250);
+        });
+      },
       getPrice: function (data) {
         var id = Number(data && data.get ? data.get('id') : 0) || getPath(P.config, 'page.id');
         var p = byId(id);
@@ -336,6 +368,60 @@
       connectedCallback: function () { this.style.display = 'none'; },
       open: function () {}, close: function () {}
     });
+  });
+
+  // Add ?fbt=0 to the address to see the page as a new store does: Salla has no suggestions yet,
+  // so the theme draws the block itself.
+  define('salla-bought-together', {
+    connectedCallback: once(function () {
+      var self = this;
+      var limit = Math.min(4, Number(this.getAttribute('limit')) || 3);
+      var id = Number(getPath(P.config, 'page.id'));
+      var off = /[?&]fbt=0\b/.test(location.search) || !getPath(P.config, 'store.settings.product.bought_together');
+      this.classList.add('s-bought-together-entry');
+      this.innerHTML = '<div class="s-bought-together-skeleton" style="height:180px"></div>';
+      setTimeout(function () {
+        var main = byId(id);
+        if (off || !main) { self.innerHTML = ''; return; }
+        var items = [main].concat(PRODUCTS.filter(function (p) { return p.id !== id && !p.bundle && p.cat !== main.cat; }).slice(0, limit));
+        var selected = items.map(function (p) { return p.id; });
+        var total = function () {
+          return money(items.filter(function (p) { return selected.indexOf(p.id) !== -1; })
+            .reduce(function (sum, p) { return sum + p.price; }, 0));
+        };
+        self.innerHTML = '<div class="s-bought-together-header"><h3 class="s-bought-together-title">' + esc(salla.lang.get('pages.products.bought_together_title')) +
+          '</h3><p class="s-bought-together-subtitle">' + esc(salla.lang.get('pages.products.bought_together_subtitle')) + '</p></div>' +
+          '<div class="s-bought-together-list">' + items.map(function (p) {
+            return '<div class="s-bought-together-item" data-id="' + p.id + '"><label class="s-bought-together-checkbox-label">' +
+              '<input type="checkbox" class="s-bought-together-checkbox" checked><span class="s-bought-together-checkmark"></span></label>' +
+              '<a class="s-bought-together-item-link" href="' + esc(p.url) + '"><img class="s-bought-together-item-img" src="' + esc(p.image) +
+              '" alt="' + esc(p.name) + '" loading="lazy"><span class="s-bought-together-item-name">' + esc(p.name) + '</span></a>' +
+              '<span class="s-bought-together-item-price">' + money(p.price) + '</span></div>';
+          }).join('') + '</div>' +
+          '<salla-button class="s-bought-together-btn"><span>' + esc(salla.lang.get('pages.products.buy_together_for')) + ' ' + total() + '</span></salla-button>';
+        var button = self.querySelector('.s-bought-together-btn button');
+        var paint = function () {
+          button.querySelector('span').textContent = salla.lang.get('pages.products.buy_together_for') + ' ' + total();
+          button.disabled = !selected.length;
+        };
+        self.querySelectorAll('.s-bought-together-item').forEach(function (row) {
+          var pid = Number(row.dataset.id);
+          row.querySelector('input').addEventListener('change', function (e) {
+            selected = e.target.checked ? selected.concat(pid) : selected.filter(function (x) { return x !== pid; });
+            row.classList.toggle('s-bought-together-item--unchecked', !e.target.checked);
+            paint();
+          });
+        });
+        button.addEventListener('click', function () {
+          if (!selected.length || button.disabled) return;
+          button.disabled = true;
+          button.classList.add('is-loading');
+          selected.reduce(function (chain, pid) {
+            return chain.then(function () { return salla.cart.addItem({id: pid, quantity: 1}); });
+          }, Promise.resolve()).then(function () { button.classList.remove('is-loading'); paint(); });
+        });
+      }, 700);
+    })
   });
 
   define('salla-button', {
