@@ -602,7 +602,8 @@
       id: p.id, name: p.short || p.name, url: p.url, image: {url: p.image, alt: p.short || p.name},
       price: p.price, sale_price: p.regular > p.price ? p.price : 0, regular_price: p.regular,
       is_on_sale: p.regular > p.price, rating: {stars: p.stars}, status: 'sale', type: 'product',
-      promotion_title: p.promo === 'جديد' ? 'جديد' : '', add_to_cart_label: 'أضف إلى السلة', quantity: 40
+      promotion_title: p.promo === 'جديد' ? 'جديد' : '', add_to_cart_label: 'أضف إلى السلة', quantity: 40,
+      subtitle: p.bundle ? p.contents : ''
     };
     return '<custom-salla-product-card product="' + esc(JSON.stringify(json)) + '"></custom-salla-product-card>';
   };
@@ -624,17 +625,29 @@
   // Slides carry Salla's s-products-slider-card class; arrows scroll a screenful on laptops.
   define('salla-products-slider', {
     connectedCallback: once(function () {
-      var current = Number(this.getAttribute('source-value'));
       var source = this.getAttribute('source') || '';
-      var list = PRODUCTS.filter(function (p) { return p.id !== current; });
-      if (source === 'offers') list = list.filter(function (p) { return p.regular > p.price; });
-      if (source === 'best') list = list.slice().sort(function (a, b) { return b.reviews - a.reviews; });
+      var value = this.getAttribute('source-value') || '';
+      var chosen = [];
+      try { chosen = [].concat(JSON.parse(value || '[]')).map(Number); } catch (e) { chosen = []; }
+      var list;
+      if (source === 'selected') {
+        // the merchant's own pick, in the order chosen
+        list = chosen.map(function (id) { return PRODUCTS.find(function (p) { return p.id === id; }); }).filter(Boolean);
+      } else {
+        // related products leave out the one on screen; the home rows leave out bundles, which have their own row
+        var current = Number(value);
+        list = PRODUCTS.filter(function (p) { return p.id !== current && !(source && p.bundle); });
+        if (source === 'offers') list = list.filter(function (p) { return p.regular > p.price; });
+        if (source === 'best') list = list.slice().sort(function (a, b) { return b.reviews - a.reviews; });
+      }
       list = list.slice(0, 10);
+      var sub = this.getAttribute('sub-title') || '';
       var arrow = function (dir, label, path) {
         return '<button type="button" class="ik-pv-arrow" data-dir="' + dir + '" aria-label="' + label + '">' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + path + '"/></svg></button>';
       };
-      this.innerHTML = '<div class="ik-section-head"><h2 class="ik-section-head__title">' + esc(this.getAttribute('block-title') || '') + '</h2>' +
+      this.innerHTML = '<div class="ik-section-head"><div class="ik-section-head__text"><h2 class="ik-section-head__title">' + esc(this.getAttribute('block-title') || '') + '</h2>' +
+        (sub ? '<p class="ik-section-head__sub">' + esc(sub) + '</p>' : '') + '</div>' +
         '<div class="ik-pv-head-end"><a class="ik-link" href="' + esc(this.getAttribute('display-all-url') || 'category.html') + '">عرض الكل</a>' +
         '<span class="ik-pv-arrows">' + arrow('prev', 'السابق', 'M9 6l6 6-6 6') + arrow('next', 'التالي', 'M15 6l-6 6 6 6') + '</span></div></div>' +
         '<div class="ik-pv-row s-products-slider-wrapper">' + list.map(function (p) {

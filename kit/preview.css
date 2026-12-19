@@ -106,7 +106,7 @@ salla-contacts h3 { font-weight: 800; margin-bottom: 12px; }
 .ik-pv-row > .s-products-slider-card > custom-salla-product-card { width: 100%; }
 @media (min-width: 768px) { .ik-pv-row { margin-inline: -8px; } }
 @media (min-width: 1280px) { .ik-pv-row { margin-inline: -7px; } }
-.ik-pv-head-end { display: flex; align-items: center; gap: 12px; }
+.ik-pv-head-end { display: flex; align-items: center; gap: 12px; flex: none; white-space: nowrap; }
 .ik-pv-arrows { display: none; }
 @media (min-width: 1024px) { .ik-pv-arrows { display: inline-flex; gap: 6px; } }
 .ik-pv-arrow { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ik-line); background: #fff; display: grid; place-items: center; color: var(--ik-ink); cursor: pointer; transition: border-color .2s, color .2s; }
