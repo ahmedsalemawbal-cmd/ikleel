@@ -8,6 +8,27 @@
 
   var P = window.IK_PREVIEW || {};
   var PRODUCTS = P.products || [];
+
+  (function fakeRecommendations() {
+    var realFetch = window.fetch ? window.fetch.bind(window) : null;
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (url.indexOf('/recommendations/v1/products/customers-also-bought') === -1) {
+        return realFetch(input, init);
+      }
+      var id = Number((url.match(/[?&]product_id=(\d+)/) || [])[1]);
+      var main = PRODUCTS.filter(function (p) { return p.id === id; })[0];
+      var off = /[?&]fbt=0\b/.test(location.search);
+      var ids = off || !main ? [] : PRODUCTS.filter(function (p) { return p.id !== id && !p.bundle && p.cat !== main.cat; })
+        .slice(0, 4).map(function (p) { return {id: p.id}; });
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve(new Response(JSON.stringify({status: 200, success: true, data: ids}),
+            {status: 200, headers: {'Content-Type': 'application/json'}}));
+        }, 250);
+      });
+    };
+  })();
   var TIERS = P.tiers || [];
   var FREE_SHIPPING = Number(P.freeShipping) || 0;
   var CART_KEY = 'ikleel-preview-cart';
@@ -160,6 +181,7 @@
     },
     lang: {
       get: function (key) { return key in langs ? langs[key] : String(key).split('.').pop(); },
+      getLocale: function () { return 'ar'; },
       onLoaded: function (cb) { return domReady.then(function () { if (typeof cb === 'function') cb(); }); },
       addBulk: function (bulk) {
         Object.keys(bulk || {}).forEach(function (k) { if (!(k in langs)) langs[k] = bulk[k].ar || bulk[k].en || k; });
@@ -273,6 +295,9 @@
     },
     cart: {
       addItem: function (item, form) {
+        if (typeof FormData !== 'undefined' && item instanceof FormData) {
+          item = {id: item.get('id'), quantity: item.get('quantity')};
+        }
         var id = Number(item.id), qty = Math.max(1, Number(item.quantity) || 1);
         var buttons = form ? form.querySelectorAll('salla-add-product-button button') : [];
         buttons.forEach(function (b) { b.classList.add('is-loading'); b.disabled = true; });
